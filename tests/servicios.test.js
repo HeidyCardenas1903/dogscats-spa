@@ -2,6 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Seguridad } from '../js/servicios/Seguridad.js';
 import { crearSistema, luna, michi, MARTES, AlmacenEnMemoria } from './ayudas.js';
+import { ControlIntentos } from '../js/servicios/ControlIntentos.js';
+import { ServicioAutenticacion } from '../js/servicios/ServicioAutenticacion.js';
 
 test('Seguridad: guarda un hash con sal y no la contraseña', async () => {
   const { repositorio } = await crearSistema();
@@ -96,4 +98,76 @@ test('Catálogo: crea, edita y desactiva servicios', async () => {
   assert.equal(catalogo.buscar(nuevo.id).precio, 18000);
   catalogo.alternarEstado(nuevo.id);
   assert.ok(!catalogo.activos().includes(nuevo));
+});
+
+test('Seguridad: la política exige mayúscula, minúscula y número', () => {
+  assert.throws(() => Seguridad.validarFortaleza('sinmayuscula1'));
+  assert.throws(() => Seguridad.validarFortaleza('SINMINUSCULA1'));
+  assert.throws(() => Seguridad.validarFortaleza('SinNumero'));
+  assert.doesNotThrow(() => Seguridad.validarFortaleza('Valida2026'));
+});
+
+test('Seguridad: las claves nuevas usan 600.000 iteraciones y las antiguas se actualizan al iniciar sesión', async () => {
+  const { autenticacion, repositorio } = await crearSistema();
+  const laura = repositorio.usuarios.find(u => u.id === 'U-1');
+  assert.equal(laura.credenciales().iteraciones, Seguridad.ITERACIONES);
+  const sal = Seguridad.generarSal();
+  laura.actualizarCredenciales({ sal, claveHash: await Seguridad.calcularHash('Cliente123', sal, 100000) });
+  await autenticacion.iniciarSesion('cliente@dogscats.co', 'Cliente123');
+  assert.equal(laura.credenciales().iteraciones, 600000);
+});
+
+test('Autenticación: bloquea el correo después de cinco intentos fallidos', async () => {
+  let ahora = Date.parse('2026-12-11T10:00:00Z');
+  const { repositorio, almacen } = await crearSistema();
+  const autenticacion = new ServicioAutenticacion(repositorio, { sesion: null, intentos: new ControlIntentos(almacen, () => ahora), reloj: () => ahora });
+  for (let i = 0; i < 5; i++) await assert.rejects(autenticacion.iniciarSesion('cliente@dogscats.co', 'Mala2026x'), /incorrectos/);
+  await assert.rejects(autenticacion.iniciarSesion('cliente@dogscats.co', 'Cliente123'), /Demasiados intentos/);
+  ahora += 6 * 60000;
+  assert.equal((await autenticacion.iniciarSesion('cliente@dogscats.co', 'Cliente123')).id, 'U-1');
+});
+
+test('Autenticación: la sesión vence después de 30 minutos sin uso', async () => {
+  let ahora = Date.parse('2026-12-11T10:00:00Z');
+  const { repositorio } = await crearSistema();
+  const sesion = new AlmacenEnMemoria();
+  const autenticacion = new ServicioAutenticacion(repositorio, { sesion, reloj: () => ahora });
+  await autenticacion.iniciarSesion('admin@dogscats.co', 'Admin123');
+  ahora += 20 * 60000;
+  assert.equal(autenticacion.renovarSesion(), true);
+  ahora += 31 * 60000;
+  assert.equal(autenticacion.renovarSesion(), false);
+  assert.equal(autenticacion.usuarioActual, null);
+});
+
+test('Mascotas: un cliente sin PetCare registra, lista y elimina sus mascotas', async () => {
+  const { autenticacion, mascotas } = await crearSistema();
+  const sofia = await autenticacion.registrarCliente({ nombre: 'Sofía Díaz', correo: 'sofia@example.org', clave: 'Sofia2026' });
+  assert.equal((await mascotas.mascotasDe(sofia)).length, 0);
+  const toby = mascotas.agregar(sofia, { nombre: 'Toby', especie: 'Perro', raza: '', tamano: 'Mediano', edad: '3', alergias: 'pollo, perfume' });
+  assert.deepEqual(toby.alergias, ['pollo', 'perfume']);
+  assert.equal(toby.raza, 'Criollo');
+  assert.equal((await mascotas.mascotasDe(sofia))[0].nombre, 'Toby');
+  assert.throws(() => mascotas.agregar(sofia, { nombre: '', especie: 'Perro', tamano: 'Mediano', edad: 1 }), /nombre/);
+  assert.throws(() => mascotas.agregar(sofia, { nombre: 'Rex', especie: 'Loro', tamano: 'Mediano', edad: 1 }), /perro o gato/);
+  mascotas.eliminar(sofia, toby.id);
+  assert.equal((await mascotas.mascotasDe(sofia)).length, 0);
+});
+
+test('Mascotas: no se elimina una mascota con citas activas ni una de PetCare', async () => {
+  const { autenticacion, mascotas, reservas } = await crearSistema();
+  const laura = autenticacion.usuario('U-1');
+  const kira = mascotas.agregar(laura, { nombre: 'Kira', especie: 'Gato', tamano: 'Pequeño', edad: 1 });
+  assert.equal((await mascotas.mascotasDe(laura)).length, 3, 'dos de PetCare y una propia');
+  await reservas.reservar({ cliente: laura, mascota: kira, servicioId: 'S-3', fecha: MARTES, hora: '08:00' });
+  assert.throws(() => mascotas.eliminar(laura, kira.id), /citas activas/);
+  assert.throws(() => mascotas.eliminar(laura, 'M-101'), /Solo puedes eliminar/);
+  assert.equal((await mascotas.buscar(kira.id)).nombre, 'Kira');
+  assert.equal((await mascotas.buscar('M-101')).nombre, 'Luna');
+});
+
+test('Reportes: el CSV neutraliza fórmulas de hoja de cálculo', async () => {
+  const { reportes } = await crearSistema();
+  reportes.registrarMedicion({ citaId: 'C-1', segundos: 10, participante: '=HYPERLINK("x")', dispositivo: 'Celular' });
+  assert.match(reportes.medicionesCSV(), /"'=HYPERLINK\(""x""\)"/);
 });

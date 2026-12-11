@@ -4,6 +4,8 @@ import { ServicioCatalogo } from '../js/servicios/ServicioCatalogo.js';
 import { ServicioReservas } from '../js/servicios/ServicioReservas.js';
 import { ServicioReportes } from '../js/servicios/ServicioReportes.js';
 import { NotificadorInterno } from '../js/servicios/Notificador.js';
+import { ServicioMascotas } from '../js/servicios/ServicioMascotas.js';
+import { PetCareApiSimulada } from '../js/servicios/PetCareApi.js';
 import { Mascota } from '../js/modelo/Mascota.js';
 
 /** Almacén en memoria que reemplaza al localStorage del navegador durante las pruebas */
@@ -22,7 +24,8 @@ export async function crearSistema(almacen = new AlmacenEnMemoria()) {
   const notificador = new NotificadorInterno(repositorio);
   const reservas = new ServicioReservas({ repositorio, autenticacion, catalogo, notificador });
   const reportes = new ServicioReportes(repositorio);
-  return { almacen, repositorio, autenticacion, catalogo, reservas, reportes };
+  const mascotas = new ServicioMascotas({ repositorio, petcare: new PetCareApiSimulada() });
+  return { almacen, repositorio, autenticacion, catalogo, reservas, reportes, mascotas };
 }
 
 export const luna = () => new Mascota({ id: 'M-101', propietarioId: 'PC-001', nombre: 'Luna', especie: 'Perro', raza: 'Labrador', tamano: 'Grande', edad: 4, alergias: ['Champú con avena'] });
