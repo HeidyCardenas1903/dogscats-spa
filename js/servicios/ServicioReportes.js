@@ -70,6 +70,12 @@ export class ServicioReportes {
       const e = this.repositorio.encuestas.find(x => x.medicionId === m.id);
       filas.push([m.participante, m.segundos, m.cumple ? 'si' : 'no', m.dispositivo, m.fecha, e ? e.puntaje : '', ...(e ? e.respuestas : Array(10).fill(''))]);
     });
-    return filas.map(f => f.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+    return filas.map(f => f.map(v => `"${ServicioReportes.#celdaSegura(v)}"`).join(',')).join('\n');
+  }
+
+  /** Evita la inyección de fórmulas al abrir el CSV en una hoja de cálculo y escapa las comillas */
+  static #celdaSegura(valor) {
+    const texto = String(valor ?? '');
+    return (/^[=+\-@\t\r]/.test(texto) ? `'${texto}` : texto).replace(/"/g, '""');
   }
 }

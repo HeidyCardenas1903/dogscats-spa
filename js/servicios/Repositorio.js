@@ -1,5 +1,6 @@
 import { Usuario } from '../modelo/Usuario.js';
 import { Servicio } from '../modelo/Servicio.js';
+import { Mascota } from '../modelo/Mascota.js';
 import { Horario } from '../modelo/Horario.js';
 import { Cita } from '../modelo/Cita.js';
 import { Notificacion } from '../modelo/Notificacion.js';
@@ -8,7 +9,7 @@ import { EncuestaSUS } from '../modelo/EncuestaSUS.js';
 import { Seguridad } from './Seguridad.js';
 
 /**
- * Repositorio de datos del prototipo. Convierte objetos del modelo en datos planos y viceversa,
+ * Repositorio de datos del sistema. Convierte objetos del modelo en datos planos y viceversa,
  * y los guarda en el almacenamiento local del navegador.
  * Es la única clase que conoce cómo se guardan los datos: cambiarla por una API con base de datos
  * no obliga a tocar el resto del sistema.
@@ -20,6 +21,7 @@ export class Repositorio {
     this.almacen = almacen;
     this.usuarios = [];
     this.servicios = [];
+    this.mascotas = [];
     this.citas = [];
     this.notificaciones = [];
     this.mediciones = [];
@@ -39,6 +41,7 @@ export class Repositorio {
   #hidratar(datos) {
     this.usuarios = datos.usuarios.map(u => Usuario.desdeDatos(u));
     this.servicios = datos.servicios.map(s => new Servicio(s));
+    this.mascotas = (datos.mascotas || []).map(m => new Mascota(m));
     this.horario = new Horario(datos.horario);
     this.citas = datos.citas.map(c => new Cita(c));
     this.notificaciones = datos.notificaciones.map(n => new Notificacion(n));
@@ -62,6 +65,7 @@ export class Repositorio {
     const datos = {
       usuarios: this.usuarios.map(u => u.aDatos()),
       servicios: this.servicios.map(s => s.aDatos()),
+      mascotas: this.mascotas.map(m => m.aDatos()),
       horario: this.horario.aDatos(),
       citas: this.citas.map(c => c.aDatos()),
       notificaciones: this.notificaciones.map(n => n.aDatos()),
@@ -75,16 +79,18 @@ export class Repositorio {
 
   nuevoId(prefijo) { return `${prefijo}-${crypto.randomUUID().slice(0, 6).toUpperCase()}`; }
 
-  /** Datos de demostración. Todos son ficticios (Ley 1581 de 2012) */
+  /** Datos iniciales de demostración. Todos son ficticios (Ley 1581 de 2012) */
   static async datosIniciales() {
     const usuario = async (id, nombre, correo, rol, clave) => ({ id, nombre, correo, rol, ...(await Seguridad.protegerClave(clave)) });
     return {
-      usuarios: [
-        await usuario('U-1', 'Laura Gómez', 'cliente@dogscats.co', 'cliente', 'Cliente123'),
-        await usuario('U-2', 'Camila Torres', 'groomer@dogscats.co', 'groomer', 'Groomer123'),
-        await usuario('U-3', 'Administración Spa', 'admin@dogscats.co', 'admin', 'Admin123'),
-        await usuario('U-4', 'Julián Pérez', 'julian@dogscats.co', 'groomer', 'Groomer123'),
-      ],
+      // Los cuatro hashes se calculan en paralelo para que la primera carga sea más rápida
+      usuarios: await Promise.all([
+        usuario('U-1', 'Laura Gómez', 'cliente@dogscats.co', 'cliente', 'Cliente123'),
+        usuario('U-2', 'Camila Torres', 'groomer@dogscats.co', 'groomer', 'Groomer123'),
+        usuario('U-3', 'Administración Spa', 'admin@dogscats.co', 'admin', 'Admin123'),
+        usuario('U-4', 'Julián Pérez', 'julian@dogscats.co', 'groomer', 'Groomer123'),
+      ]),
+      mascotas: [],
       servicios: [
         { id: 'S-1', nombre: 'Baño completo', duracion: 60, precio: 45000, tamanos: ['Pequeño', 'Mediano', 'Grande'] },
         { id: 'S-2', nombre: 'Peluquería y corte', duracion: 90, precio: 65000, tamanos: ['Pequeño', 'Mediano', 'Grande'] },
