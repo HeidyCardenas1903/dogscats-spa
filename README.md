@@ -2,7 +2,7 @@
 
 # DogsCats Spa
 
-Sistema web para gestionar las citas y reservas de un spa y centro de estética para mascotas. Proyecto académico de Ingeniería de Software, versión 2.0, programada con JavaScript orientado a objetos
+Sistema web para gestionar las citas y reservas de un spa y centro de estética para mascotas, programado con JavaScript orientado a objetos. Versión 2.1
 
 ## Propósito
 
@@ -12,8 +12,8 @@ Muchos spas de mascotas agendan por llamada, WhatsApp o cuaderno, lo que genera 
 
 | Módulo | Qué hace |
 |---|---|
-| Autenticación y roles | Inicio de sesión y registro con tres roles: cliente, groomer y administrador |
-| Ficha de la mascota | Raza, tamaño, alergias y observaciones de cada mascota (integración simulada con PetCare) |
+| Autenticación y roles | Inicio de sesión con tres roles (cliente, groomer y administrador) y registro abierto solo para clientes |
+| Mascotas | El cliente registra sus mascotas con raza, tamaño, alergias y observaciones. Si tiene cuenta en PetCare, también aparecen las de allá |
 | Catálogo de servicios | Crear, editar, activar y desactivar servicios con duración, precio y tamaños |
 | Disponibilidad | Horario de atención, días no laborables y turnos de cada groomer |
 | Reservas | Solo ofrece franjas libres y rechaza una reserva si otra persona ocupó la franja antes |
@@ -41,7 +41,9 @@ js/modelo/                    Clases del dominio
   EncuestaSUS.js              Encuesta de usabilidad SUS y su puntaje
 js/servicios/                 Lógica de negocio e integración
   Repositorio.js              Guarda y carga los objetos
-  Seguridad.js                Hash de contraseñas con sal (PBKDF2) y escape de texto
+  ControlIntentos.js          Bloqueo temporal por intentos fallidos de inicio de sesión
+  ServicioMascotas.js         Registro y consulta de mascotas
+  Seguridad.js                Hash de contraseñas con sal (PBKDF2) y política de contraseñas
   PetCareApi.js               Contrato con PetCare y su implementación simulada
   Notificador.js              Notificador interno, por correo y compuesto
   ServicioAutenticacion.js    Sesión, inicio de sesión y registro
@@ -51,12 +53,13 @@ js/servicios/                 Lógica de negocio e integración
 js/ui/                        Interfaz
   App.js                      Navegación y control de acceso por rol
   Vista.js                    Clase base de las pantallas
-  VistasPublicas.js           Presentación, inicio de sesión y registro
+  VistasPublicas.js           Inicio de sesión y registro
   VistasCliente.js            Pantallas del cliente
   VistasPersonal.js           Pantallas del groomer y del administrador
 tests/                        Pruebas unitarias del modelo y de los servicios
 .github/workflows/            Ejecución automática de las pruebas en cada cambio
 img/                          Logo, ícono y favicon
+CHANGELOG.md                  Historial de versiones
 docs/                         Documentación del proyecto
 ```
 
@@ -64,6 +67,6 @@ docs/                         Documentación del proyecto
 
 HTML5, CSS3 y JavaScript (ES2022) con clases y módulos, sin dependencias externas. Envío de correos con EmailJS. Pruebas unitarias con el ejecutor de pruebas nativo de Node.js y GitHub Actions
 
-## Aviso
+## Datos
 
-Prototipo con fines académicos. Los datos de demostración son ficticios y se guardan únicamente en el navegador de quien lo usa. Ver [SECURITY.md](SECURITY.md)
+Los datos se guardan en el navegador de cada persona y se tratan conforme a la Ley 1581 de 2012. Las cuentas iniciales del sistema usan datos ficticios. Ver [SECURITY.md](SECURITY.md)
