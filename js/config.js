@@ -1,5 +1,5 @@
 /**
- * Configuración pública del prototipo.
+ * Configuración pública del sistema.
  * La "Public Key" de EmailJS está diseñada para usarse en el navegador; no es una contraseña.
  * El plan gratuito de EmailJS limita los envíos a 200 por mes y la plantilla no guarda los datos enviados.
  */

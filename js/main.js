@@ -1,6 +1,7 @@
 import { Repositorio } from './servicios/Repositorio.js';
 import { ServicioAutenticacion } from './servicios/ServicioAutenticacion.js';
 import { ServicioCatalogo } from './servicios/ServicioCatalogo.js';
+import { ServicioMascotas } from './servicios/ServicioMascotas.js';
 import { ServicioReservas } from './servicios/ServicioReservas.js';
 import { ServicioReportes } from './servicios/ServicioReportes.js';
 import { PetCareApiSimulada } from './servicios/PetCareApi.js';
@@ -16,8 +17,8 @@ async function arrancar() {
   const notificador = new NotificadorCompuesto(notificadorCorreo, new NotificadorInterno(repositorio));
   const reservas = new ServicioReservas({ repositorio, autenticacion, catalogo, notificador });
   const reportes = new ServicioReportes(repositorio);
-  const petcare = new PetCareApiSimulada();
-  await new App({ repositorio, autenticacion, catalogo, reservas, reportes, petcare, notificadorCorreo }).iniciar();
+  const mascotas = new ServicioMascotas({ repositorio, petcare: new PetCareApiSimulada() });
+  await new App({ repositorio, autenticacion, catalogo, mascotas, reservas, reportes, notificadorCorreo }).iniciar();
 }
 
 arrancar().catch((error) => {
