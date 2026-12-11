@@ -6,6 +6,10 @@ import { CONFIG } from '../config.js';
  * sin saber si el mensaje se guarda en la app, se envía por correo o ambas cosas.
  */
 export class Notificador {
+  constructor() {
+    if (new.target === Notificador) throw new Error('Notificador es una clase abstracta; usa una de sus subclases');
+  }
+
   async notificar(notificacion, datosPlantilla) { throw new Error('No implementado'); }
 }
 

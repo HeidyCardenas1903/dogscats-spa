@@ -7,6 +7,10 @@ import { Mascota } from '../modelo/Mascota.js';
  *   GET /api/mascotas/{id}                       -> mascota(id)
  */
 export class PetCareApi {
+  constructor() {
+    if (new.target === PetCareApi) throw new Error('PetCareApi es una clase abstracta; usa una implementación concreta');
+  }
+
   async buscarPropietario(correo) { throw new Error('No implementado'); }
   async mascotasDe(propietarioId) { throw new Error('No implementado'); }
   async mascota(id) { throw new Error('No implementado'); }
