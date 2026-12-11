@@ -105,8 +105,11 @@ export class VistaReservar extends Vista {
     const tarjeta = document.createElement('div');
     tarjeta.className = 'card';
     tarjeta.innerHTML = `<h2>Encuesta de usabilidad (SUS)</h2>
-      <p class="muted">${esc(participante)}, marca de 1 (totalmente en desacuerdo) a 5 (totalmente de acuerdo)</p>
-      <form id="sus">${EncuestaSUS.PREGUNTAS.map((p, i) => `<fieldset class="pregunta-sus"><legend>${i + 1}. ${esc(p)}</legend><div class="escala-sus">${escala(i)}</div></fieldset>`).join('')}
+      <div class="guia-sus"><p><b>${esc(participante)}</b>, lee cada frase y marca qué tan de acuerdo estás con ella. No hay respuestas buenas ni malas</p>
+        <p><b>1</b> = totalmente en desacuerdo con la frase · <b>5</b> = totalmente de acuerdo con la frase</p>
+        <p>Ojo: unas frases son positivas y otras negativas. Si la frase dice «fue difícil» y para ti fue fácil, marca 1</p></div>
+      <form id="sus">${EncuestaSUS.PREGUNTAS.map((p, i) => `<fieldset class="pregunta-sus"><legend>${i + 1}. ${esc(p)}</legend><div class="escala-sus">${escala(i)}</div>
+        <div class="extremos-sus"><span>1 = Nada de acuerdo</span><span>5 = Muy de acuerdo</span></div></fieldset>`).join('')}
       <div id="msgSus"></div><button type="submit">Enviar encuesta</button></form>`;
     this.contenedor.appendChild(tarjeta);
     tarjeta.querySelector('#sus').addEventListener('submit', (evento) => {
