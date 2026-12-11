@@ -145,3 +145,13 @@ tr:last-child td{border-bottom:0}
 .prueba summary{cursor:pointer;color:var(--texto-2);font-weight:600}
 .fila-form{display:flex;gap:10px;flex-wrap:wrap}
 .fila-form input{flex:1;min-width:220px}
+
+/* Encuesta SUS */
+.pregunta-sus{border:0;border-top:1px solid var(--borde);margin:0;padding:12px 0}
+.pregunta-sus legend{float:left;width:100%;font-weight:600;padding:0;margin-bottom:8px}
+.escala-sus{clear:both;display:flex;gap:8px;flex-wrap:wrap}
+.opcion-sus{display:inline-flex;align-items:center;justify-content:center;cursor:pointer;margin:0;position:relative}
+.opcion-sus input{position:absolute;opacity:0;width:1px;height:1px}
+.opcion-sus span{display:inline-flex;align-items:center;justify-content:center;width:42px;height:42px;border-radius:12px;border:1.5px solid var(--primario-100);font-weight:700;color:var(--primario-700);background:var(--blanco)}
+.opcion-sus input:checked+span{background:var(--primario);border-color:var(--primario);color:var(--blanco)}
+.opcion-sus input:focus-visible+span{outline:3px solid var(--primario-100);outline-offset:2px}
