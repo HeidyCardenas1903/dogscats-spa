@@ -2,7 +2,7 @@
 
 # DogsCats Spa
 
-Prototipo funcional de un sistema web para gestionar las citas y reservas de un spa y centro de estética para mascotas. Proyecto académico de Ingeniería de Software
+Sistema web para gestionar las citas y reservas de un spa y centro de estética para mascotas. Proyecto académico de Ingeniería de Software, versión 2.0, programada con JavaScript orientado a objetos
 
 ## Propósito
 
@@ -13,32 +13,54 @@ Muchos spas de mascotas agendan por llamada, WhatsApp o cuaderno, lo que genera 
 | Módulo | Qué hace |
 |---|---|
 | Autenticación y roles | Inicio de sesión y registro con tres roles: cliente, groomer y administrador |
-| Ficha de la mascota | Muestra raza, tamaño, alergias y observaciones de cada mascota (integración simulada con PetCare) |
-| Catálogo de servicios | Crear, editar y desactivar servicios con duración, precio y tamaños de mascota |
+| Ficha de la mascota | Raza, tamaño, alergias y observaciones de cada mascota (integración simulada con PetCare) |
+| Catálogo de servicios | Crear, editar, activar y desactivar servicios con duración, precio y tamaños |
 | Disponibilidad | Horario de atención, días no laborables y turnos de cada groomer |
-| Reservas | Solo ofrece franjas libres y no permite dobles reservas |
-| Gestión de citas | Confirmar, reprogramar, cancelar y registrar inasistencias |
-| Agenda del groomer | Citas del día con la ficha y alertas de alergias, y registro del servicio realizado |
-| Notificaciones | Confirmación y recordatorio de la cita (simulados dentro de la aplicación) |
-| Reportes | Citas, inasistencias y servicios más solicitados |
-
-La interfaz sigue la línea visual de PetCare y se adapta a computador, tableta y celular
+| Reservas | Solo ofrece franjas libres y rechaza una reserva si otra persona ocupó la franja antes |
+| Gestión de citas | Confirmar, reprogramar, cancelar y registrar inasistencias, con reglas de cambio de estado |
+| Agenda del groomer | Citas con la ficha y alertas de alergias, y registro del servicio realizado |
+| Historial | El cliente consulta los servicios realizados a cada mascota con las observaciones del groomer |
+| Notificaciones | Aviso en la aplicación y correo real al correo que el cliente defina (EmailJS) |
+| Reportes | Indicadores de citas y medición del tiempo que tarda cada reserva |
 
 ## Estructura del código
 
 ```
-index.html            Página principal
-css/styles.css        Estilos y diseño adaptable
-js/app.js             Pantallas y navegación por rol
-js/store.js           Lógica de negocio: reservas, disponibilidad, catálogo y citas
-js/petcare-mock.js    Servicio simulado de la API de PetCare
-img/                  Logo, ícono y favicon
+index.html                    Página principal
+css/styles.css                Estilos y diseño adaptable
+js/main.js                    Punto de entrada: crea los objetos y arranca la aplicación
+js/config.js                  Configuración pública del envío de correos
+js/modelo/                    Clases del dominio
+  Usuario.js                  Usuario (abstracta), Cliente, Groomer, Administrador
+  Mascota.js                  Mascota consultada en PetCare
+  Servicio.js                 Servicio del catálogo
+  Horario.js                  Horario, días no laborables y turnos
+  Cita.js                     Cita y sus estados
+  Notificacion.js             Aviso enviado a un usuario
+  MedicionReserva.js          Medición del tiempo de reserva y cronómetro
+js/servicios/                 Lógica de negocio e integración
+  Repositorio.js              Guarda y carga los objetos
+  Seguridad.js                Hash de contraseñas con sal (PBKDF2) y escape de texto
+  PetCareApi.js               Contrato con PetCare y su implementación simulada
+  Notificador.js              Notificador interno, por correo y compuesto
+  ServicioAutenticacion.js    Sesión, inicio de sesión y registro
+  ServicioCatalogo.js         Catálogo de servicios
+  ServicioReservas.js         Disponibilidad, reservas, estados e historial
+  ServicioReportes.js         Indicadores y mediciones
+js/ui/                        Interfaz
+  App.js                      Navegación y control de acceso por rol
+  Vista.js                    Clase base de las pantallas
+  VistasPublicas.js           Presentación, inicio de sesión y registro
+  VistasCliente.js            Pantallas del cliente
+  VistasPersonal.js           Pantallas del groomer y del administrador
+img/                          Logo, ícono y favicon
+docs/                         Documentación del proyecto
 ```
 
 ## Tecnologías
 
-HTML5, CSS3 y JavaScript sin dependencias externas
+HTML5, CSS3 y JavaScript (ES2022) con clases y módulos, sin dependencias externas. Envío de correos con EmailJS
 
 ## Aviso
 
-Prototipo con fines académicos. Todos los datos son ficticios y se guardan únicamente en el navegador de quien lo usa. Ver [SECURITY.md](SECURITY.md)
+Prototipo con fines académicos. Los datos de demostración son ficticios y se guardan únicamente en el navegador de quien lo usa. Ver [SECURITY.md](SECURITY.md)
