@@ -1,5 +1,6 @@
 import { Vista, esc, hoyISO } from './Vista.js';
 import { Cronometro } from '../modelo/MedicionReserva.js';
+import { EncuestaSUS } from '../modelo/EncuestaSUS.js';
 
 /** Mis mascotas: ficha consultada en PetCare (RF02) */
 export class VistaMascotas extends Vista {
@@ -38,7 +39,7 @@ export class VistaReservar extends Vista {
         <label>4. Hora disponible</label><div id="horas" class="chips"><span class="muted">Elige servicio y fecha</span></div>
         <div id="resumen"></div><div class="acciones"><button id="confirmar" disabled>Confirmar reserva</button></div><div id="msg"></div>
         <details class="prueba"><summary>Prueba de usabilidad (opcional)</summary><label for="participante">Nombre del participante</label>
-          <input id="participante" placeholder="Ej.: Participante 1" maxlength="40"><p class="muted" style="font-size:13px;margin:6px 0 0">El cronómetro arranca con la primera selección y se detiene al confirmar</p></details></div>`;
+          <input id="participante" placeholder="Ej.: Participante 1" maxlength="40"><p class="muted" style="font-size:13px;margin:6px 0 0">El cronómetro arranca con la primera selección y se detiene al confirmar. Si escribes el nombre, al final aparece la encuesta SUS</p></details></div>`;
     if (!this.#mascotas.length) return this.mostrarError('#msg', 'Necesitas al menos una mascota registrada en PetCare para reservar');
     const arrancar = () => { if (!this.#cronometro.corriendo) this.#cronometro.iniciar(); };
     this.$('#mascota').onchange = (e) => { arrancar(); this.#estado.mascota = this.#mascotas.find(m => m.id === e.target.value); this.#pintarServicios(); };
@@ -84,18 +85,41 @@ export class VistaReservar extends Vista {
     try {
       const segundos = this.#cronometro.corriendo ? this.#cronometro.detener() : 0;
       const cita = await this.app.reservas.reservar({ cliente: this.usuario, ...this.#estado });
-      const medicion = this.app.reportes.registrarMedicion({ citaId: cita.id, segundos, participante: this.$('#participante').value.trim() || this.usuario.nombre,
+      const participante = this.$('#participante').value.trim();
+      const medicion = this.app.reportes.registrarMedicion({ citaId: cita.id, segundos, participante: participante || this.usuario.nombre,
         dispositivo: window.innerWidth < 760 ? 'Celular' : 'Computador' });
       const aviso = this.app.reservas.notificacionesDe(this.usuario.id)[0];
       this.contenedor.innerHTML = `<div class="card"><h1>¡Reserva confirmada! 🎉</h1>
         <p>${esc(cita.servicio)} para <b>${esc(cita.mascotaNombre)}</b> el <b>${cita.fecha}</b> a las <b>${cita.hora}</b> con ${esc(cita.groomer)}</p>
         <p class="muted">Código ${cita.id} · ${esc(aviso?.estadoEnvio || 'Aviso registrado')} · Tiempo de reserva: ${medicion.tiempoTexto}</p>
         <div class="acciones"><a href="#/mis-citas"><button>Ver mis citas</button></a><a href="#/notificaciones"><button class="sec">Ver notificaciones</button></a></div></div>`;
+      if (participante) this.#pintarEncuesta(participante, medicion.id);
     } catch (error) {
       this.mostrarError('#msg', error);
       this.#pintarHoras();
     }
   }
+  /** Encuesta SUS para la prueba de usabilidad con el participante */
+  #pintarEncuesta(participante, medicionId) {
+    const escala = (i) => [1, 2, 3, 4, 5].map(v => `<label class="opcion-sus"><input type="radio" name="p${i}" value="${v}" required><span>${v}</span></label>`).join('');
+    const tarjeta = document.createElement('div');
+    tarjeta.className = 'card';
+    tarjeta.innerHTML = `<h2>Encuesta de usabilidad (SUS)</h2>
+      <p class="muted">${esc(participante)}, marca de 1 (totalmente en desacuerdo) a 5 (totalmente de acuerdo)</p>
+      <form id="sus">${EncuestaSUS.PREGUNTAS.map((p, i) => `<fieldset class="pregunta-sus"><legend>${i + 1}. ${esc(p)}</legend><div class="escala-sus">${escala(i)}</div></fieldset>`).join('')}
+      <div id="msgSus"></div><button type="submit">Enviar encuesta</button></form>`;
+    this.contenedor.appendChild(tarjeta);
+    tarjeta.querySelector('#sus').addEventListener('submit', (evento) => {
+      evento.preventDefault();
+      try {
+        const datos = new FormData(evento.target);
+        const respuestas = EncuestaSUS.PREGUNTAS.map((_, i) => Number(datos.get(`p${i}`)));
+        const encuesta = this.app.reportes.registrarEncuesta({ participante, medicionId, respuestas });
+        tarjeta.innerHTML = `<h2>¡Gracias, ${esc(participante)}!</h2><p>Puntaje SUS: <b>${encuesta.puntaje}</b> de 100</p>`;
+      } catch (error) { this.mostrarError('#msgSus', error); }
+    });
+  }
+
 }
 
 /** Mis citas: reprogramar o cancelar (RF06) */

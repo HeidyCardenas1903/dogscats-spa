@@ -102,6 +102,7 @@ export class VistaReportes extends Vista {
     const ind = this.app.reportes.indicadores();
     const top = this.app.reportes.serviciosMasSolicitados();
     const med = this.app.reportes.resumenMediciones();
+    const sus = this.app.reportes.resumenEncuestas();
     const maximo = top.length ? top[0][1] : 1;
     const seg = (s) => `${Math.floor(s / 60)} min ${s % 60} s`;
     this.contenedor.innerHTML = `<h1>Reportes</h1><div class="grid">
@@ -116,6 +117,12 @@ export class VistaReportes extends Vista {
           ${med.lista.map(m => `<tr><td>${esc(m.participante)}</td><td>${m.tiempoTexto}</td><td>${m.cumple ? 'Sí' : 'No'}</td><td>${esc(m.dispositivo)}</td><td>${new Date(m.fecha).toLocaleString('es-CO')}</td></tr>`).join('')}</tbody></table></div>
           <div class="acciones"><button class="sec" id="csv">Descargar mediciones (CSV)</button></div>`
         : '<p class="muted">Aún no hay mediciones. Cada reserva confirmada registra su tiempo automáticamente</p>'}</div>
+      <div class="card"><h2>Encuesta de usabilidad SUS (meta: 70 o más)</h2>
+        ${sus.cantidad ? `<div class="grid"><div><div class="muted">Encuestas</div><div class="kpi">${sus.cantidad}</div></div><div><div class="muted">Puntaje promedio</div><div class="kpi">${sus.promedio}</div></div>
+          <div><div class="muted">Resultado</div><div class="kpi">${sus.cumpleMeta ? 'Cumple' : 'No cumple'}</div></div></div>
+          <div class="tabla" style="margin-top:14px"><table><thead><tr><th>Participante</th><th>Puntaje</th><th>Fecha</th></tr></thead><tbody>
+          ${sus.lista.map(e => `<tr><td>${esc(e.participante)}</td><td>${e.puntaje}</td><td>${new Date(e.fecha).toLocaleString('es-CO')}</td></tr>`).join('')}</tbody></table></div>`
+        : '<p class="muted">Aún no hay encuestas. Aparecen al reservar con la opción «Prueba de usabilidad»</p>'}</div>
       <div class="card"><button class="sec" id="reset">Restablecer datos de demostración</button></div>`;
     this.$('#csv')?.addEventListener('click', () => {
       const archivo = new Blob(['﻿' + this.app.reportes.medicionesCSV()], { type: 'text/csv;charset=utf-8' });
@@ -124,7 +131,7 @@ export class VistaReportes extends Vista {
       URL.revokeObjectURL(enlace.href);
     });
     this.$('#reset').onclick = async () => {
-      if (!confirm('Se borrarán las citas, notificaciones, mediciones y cambios de prueba')) return;
+      if (!confirm('Se borrarán las citas, notificaciones, mediciones, encuestas y cambios de prueba')) return;
       await this.app.repositorio.reiniciar();
       this.app.autenticacion.cerrarSesion();
       location.hash = '#/inicio';
