@@ -1,7 +1,8 @@
 import { Cita } from '../modelo/Cita.js';
 import { MedicionReserva } from '../modelo/MedicionReserva.js';
+import { EncuestaSUS } from '../modelo/EncuestaSUS.js';
 
-/** Indicadores para el administrador (RF09) y resultados de la medición del tiempo de reserva (RNF01) */
+/** Indicadores para el administrador (RF09), tiempo de reserva (RNF01) y encuesta SUS (criterio de aceptación 4) */
 export class ServicioReportes {
   constructor(repositorio) { this.repositorio = repositorio; }
 
@@ -26,6 +27,7 @@ export class ServicioReportes {
 
   registrarMedicion(datos) {
     const medicion = new MedicionReserva(datos);
+    this.repositorio.recargar();
     this.repositorio.mediciones.push(medicion);
     this.repositorio.guardar();
     return medicion;
@@ -47,10 +49,27 @@ export class ServicioReportes {
     };
   }
 
-  /** CSV de las mediciones para anexarlo como evidencia */
+  registrarEncuesta(datos) {
+    const encuesta = new EncuestaSUS(datos);
+    this.repositorio.recargar();
+    this.repositorio.encuestas.push(encuesta);
+    this.repositorio.guardar();
+    return encuesta;
+  }
+
+  resumenEncuestas() {
+    const lista = this.repositorio.encuestas;
+    const promedio = lista.length ? Math.round(lista.reduce((t, e) => t + e.puntaje, 0) / lista.length * 10) / 10 : 0;
+    return { cantidad: lista.length, promedio, cumpleMeta: lista.length > 0 && promedio >= EncuestaSUS.META, lista };
+  }
+
+  /** CSV de las mediciones y su encuesta SUS para anexarlo como evidencia */
   medicionesCSV() {
-    const filas = [['participante', 'segundos', 'cumple_menos_de_3_min', 'dispositivo', 'fecha']];
-    this.repositorio.mediciones.forEach(m => filas.push([m.participante, m.segundos, m.cumple ? 'si' : 'no', m.dispositivo, m.fecha]));
+    const filas = [['participante', 'segundos', 'cumple_menos_de_3_min', 'dispositivo', 'fecha', 'puntaje_sus', ...EncuestaSUS.PREGUNTAS.map((_, i) => `p${i + 1}`)]];
+    this.repositorio.mediciones.forEach(m => {
+      const e = this.repositorio.encuestas.find(x => x.medicionId === m.id);
+      filas.push([m.participante, m.segundos, m.cumple ? 'si' : 'no', m.dispositivo, m.fecha, e ? e.puntaje : '', ...(e ? e.respuestas : Array(10).fill(''))]);
+    });
     return filas.map(f => f.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
   }
 }

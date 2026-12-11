@@ -4,6 +4,7 @@ import { Horario } from '../modelo/Horario.js';
 import { Cita } from '../modelo/Cita.js';
 import { Notificacion } from '../modelo/Notificacion.js';
 import { MedicionReserva } from '../modelo/MedicionReserva.js';
+import { EncuestaSUS } from '../modelo/EncuestaSUS.js';
 import { Seguridad } from './Seguridad.js';
 
 /**
@@ -22,6 +23,7 @@ export class Repositorio {
     this.citas = [];
     this.notificaciones = [];
     this.mediciones = [];
+    this.encuestas = [];
     this.horario = null;
   }
 
@@ -41,6 +43,7 @@ export class Repositorio {
     this.citas = datos.citas.map(c => new Cita(c));
     this.notificaciones = datos.notificaciones.map(n => new Notificacion(n));
     this.mediciones = (datos.mediciones || []).map(m => new MedicionReserva(m));
+    this.encuestas = (datos.encuestas || []).map(e => new EncuestaSUS(e));
   }
 
   /**
@@ -63,6 +66,7 @@ export class Repositorio {
       citas: this.citas.map(c => c.aDatos()),
       notificaciones: this.notificaciones.map(n => n.aDatos()),
       mediciones: this.mediciones.map(m => m.aDatos()),
+      encuestas: this.encuestas.map(e => e.aDatos()),
     };
     try { this.almacen.setItem(Repositorio.CLAVE, JSON.stringify(datos)); } catch { /* navegación privada: se trabaja en memoria */ }
   }
