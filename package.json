@@ -1,0 +1,10 @@
+{
+  "name": "dogscats-spa",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Sistema web de citas y reservas para un spa de mascotas",
+  "type": "module",
+  "scripts": {
+    "test": "node --test --experimental-test-coverage --test-coverage-exclude=tests/** tests/*.test.js"
+  }
+}

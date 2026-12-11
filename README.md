@@ -21,7 +21,7 @@ Muchos spas de mascotas agendan por llamada, WhatsApp o cuaderno, lo que genera 
 | Agenda del groomer | Citas con la ficha y alertas de alergias, y registro del servicio realizado |
 | Historial | El cliente consulta los servicios realizados a cada mascota con las observaciones del groomer |
 | Notificaciones | Aviso en la aplicación y correo real al correo que el cliente defina (EmailJS) |
-| Reportes | Indicadores de citas y medición del tiempo que tarda cada reserva |
+| Reportes | Indicadores de citas, tiempo que tarda cada reserva y encuesta de usabilidad SUS |
 
 ## Estructura del código
 
@@ -38,6 +38,7 @@ js/modelo/                    Clases del dominio
   Cita.js                     Cita y sus estados
   Notificacion.js             Aviso enviado a un usuario
   MedicionReserva.js          Medición del tiempo de reserva y cronómetro
+  EncuestaSUS.js              Encuesta de usabilidad SUS y su puntaje
 js/servicios/                 Lógica de negocio e integración
   Repositorio.js              Guarda y carga los objetos
   Seguridad.js                Hash de contraseñas con sal (PBKDF2) y escape de texto
@@ -53,13 +54,15 @@ js/ui/                        Interfaz
   VistasPublicas.js           Presentación, inicio de sesión y registro
   VistasCliente.js            Pantallas del cliente
   VistasPersonal.js           Pantallas del groomer y del administrador
+tests/                        Pruebas unitarias del modelo y de los servicios
+.github/workflows/            Ejecución automática de las pruebas en cada cambio
 img/                          Logo, ícono y favicon
 docs/                         Documentación del proyecto
 ```
 
 ## Tecnologías
 
-HTML5, CSS3 y JavaScript (ES2022) con clases y módulos, sin dependencias externas. Envío de correos con EmailJS
+HTML5, CSS3 y JavaScript (ES2022) con clases y módulos, sin dependencias externas. Envío de correos con EmailJS. Pruebas unitarias con el ejecutor de pruebas nativo de Node.js y GitHub Actions
 
 ## Aviso
 
