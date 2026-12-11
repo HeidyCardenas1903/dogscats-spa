@@ -6,6 +6,8 @@ import { Servicio } from '../js/modelo/Servicio.js';
 import { Usuario, Cliente, Groomer, Administrador } from '../js/modelo/Usuario.js';
 import { MedicionReserva } from '../js/modelo/MedicionReserva.js';
 import { EncuestaSUS } from '../js/modelo/EncuestaSUS.js';
+import { Notificador } from '../js/servicios/Notificador.js';
+import { PetCareApi, PetCareApiSimulada } from '../js/servicios/PetCareApi.js';
 import { michi, luna } from './ayudas.js';
 
 const citaBase = (cambios = {}) => new Cita({ id: 'C-1', clienteId: 'U-1', mascotaId: 'M-101', mascotaNombre: 'Luna', servicioId: 'S-1', servicio: 'Baño',
@@ -75,4 +77,12 @@ test('EncuestaSUS: calcula el puntaje con la fórmula de Brooke (1996)', () => {
   assert.equal(new EncuestaSUS({ respuestas: [3, 3, 3, 3, 3, 3, 3, 3, 3, 3] }).puntaje, 50);
   assert.equal(new EncuestaSUS({ respuestas: [4, 2, 4, 2, 4, 2, 4, 2, 4, 2] }).cumple, true);
   assert.throws(() => new EncuestaSUS({ respuestas: [5, 1, 5] }));
+});
+
+test('Clases abstractas: Notificador y PetCareApi no se instancian, sus subclases sí', async () => {
+  assert.throws(() => new Notificador(), /abstracta/);
+  assert.throws(() => new PetCareApi(), /abstracta/);
+  const api = new PetCareApiSimulada();
+  const mascotas = await api.mascotasDelCorreo('cliente@dogscats.co');
+  assert.ok(mascotas.some(m => m.nombre === 'Luna'));
 });
