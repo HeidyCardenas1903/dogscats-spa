@@ -1,4 +1,4 @@
-import { VistaInicio, VistaLogin, VistaRegistro, VistaRestringida } from './VistasPublicas.js';
+import { VistaLogin, VistaRegistro, VistaRestringida } from './VistasPublicas.js';
 import { VistaMascotas, VistaReservar, VistaMisCitas, VistaHistorial, VistaNotificaciones } from './VistasCliente.js';
 import { VistaAgendaGroomer, VistaAgenda, VistaCatalogo, VistaDisponibilidad, VistaReportes } from './VistasPersonal.js';
 import { esc } from './Vista.js';
@@ -23,14 +23,14 @@ const ICONOS = {
  * y pinta el menú lateral.
  */
 export class App {
-  static RUTAS_PUBLICAS = { '#/inicio': VistaInicio, '#/login': VistaLogin, '#/registro': VistaRegistro };
+  static RUTAS_PUBLICAS = { '#/login': VistaLogin, '#/registro': VistaRegistro };
   static RUTAS_PRIVADAS = {
     '#/mascotas': VistaMascotas, '#/reservar': VistaReservar, '#/mis-citas': VistaMisCitas, '#/historial': VistaHistorial, '#/notificaciones': VistaNotificaciones,
     '#/agenda-groomer': VistaAgendaGroomer, '#/agenda': VistaAgenda, '#/catalogo': VistaCatalogo, '#/disponibilidad': VistaDisponibilidad, '#/reportes': VistaReportes,
   };
 
-  constructor({ repositorio, autenticacion, catalogo, reservas, reportes, petcare, notificadorCorreo }) {
-    Object.assign(this, { repositorio, autenticacion, catalogo, reservas, reportes, petcare, notificadorCorreo });
+  constructor({ repositorio, autenticacion, catalogo, mascotas, reservas, reportes, notificadorCorreo }) {
+    Object.assign(this, { repositorio, autenticacion, catalogo, mascotas, reservas, reportes, notificadorCorreo });
     this.contenedor = document.querySelector('#app');
   }
 
@@ -41,12 +41,14 @@ export class App {
 
   async navegar() {
     this.repositorio.recargar();
-    const ruta = location.hash || '#/inicio';
+    const habiaSesion = Boolean(this.autenticacion.usuarioActual);
+    if (habiaSesion && !this.autenticacion.renovarSesion()) this.aviso('Tu sesión venció por inactividad. Ingresa de nuevo');
+    const ruta = App.RUTAS_PUBLICAS[location.hash] || App.RUTAS_PRIVADAS[location.hash] ? location.hash : '#/login';
     const usuario = this.autenticacion.usuarioActual;
     if (usuario && ['#/login', '#/registro'].includes(ruta)) { location.hash = usuario.rutaInicio; return; }
     let ClaseVista = App.RUTAS_PUBLICAS[ruta];
     if (!ClaseVista) {
-      if (!usuario) { location.hash = '#/inicio'; return; }
+      if (!usuario) { location.hash = '#/login'; return; }
       ClaseVista = usuario.puedeAcceder(ruta) ? App.RUTAS_PRIVADAS[ruta] : VistaRestringida;
     }
     this.#pintarMenu(ruta, ClaseVista);
@@ -61,7 +63,7 @@ export class App {
     document.querySelector('#menu').innerHTML = usuario ? usuario.menu.map(o => `<a href="${o.ruta}" class="${ruta === o.ruta ? 'activo' : ''}">${ICONOS[o.ruta] || ''}<span>${o.texto}</span></a>`).join('') : '';
     const sesion = document.querySelector('#sesion');
     sesion.innerHTML = usuario ? `<div class="avatar-u">${esc(usuario.iniciales)}</div><span class="nombre">${esc(usuario.nombre)}<br><span class="rol">${usuario.rol}</span></span><button class="sec mini" id="salir">Salir</button>` : '';
-    if (usuario) sesion.querySelector('#salir').onclick = () => { this.autenticacion.cerrarSesion(); location.hash = '#/inicio'; };
+    if (usuario) sesion.querySelector('#salir').onclick = () => { this.autenticacion.cerrarSesion(); location.hash = '#/login'; };
   }
 
   aviso(texto) {

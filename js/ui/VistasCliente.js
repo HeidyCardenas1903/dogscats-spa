@@ -1,22 +1,46 @@
 import { Vista, esc, hoyISO } from './Vista.js';
 import { Cronometro } from '../modelo/MedicionReserva.js';
+import { Mascota } from '../modelo/Mascota.js';
 import { EncuestaSUS } from '../modelo/EncuestaSUS.js';
 
-/** Mis mascotas: ficha consultada en PetCare (RF02) */
+/** Mis mascotas: las de PetCare y las que el cliente registra en DogsCats Spa (RF02) */
 export class VistaMascotas extends Vista {
   async pintar() {
-    this.contenedor.innerHTML = '<h1>Mis mascotas</h1><p class="muted">Información consultada en línea desde la plataforma PetCare</p><div id="lista"><div class="card muted">Consultando PetCare…</div></div>';
-    try {
-      const mascotas = await this.app.petcare.mascotasDelCorreo(this.usuario.correo);
-      if (!this.vigente) return;
-      this.$('#lista').innerHTML = mascotas.length ? `<div class="grid">${mascotas.map(m => `<div class="card">${this.fichaMascota(m)}
-        <div class="acciones"><a href="#/reservar" data-m="${m.id}"><button class="mini">Reservar para ${esc(m.nombre)}</button></a></div></div>`).join('')}</div>`
-        : '<div class="card">No tienes mascotas registradas en PetCare</div>';
-      this.$$('[data-m]').forEach(a => a.onclick = () => sessionStorage.setItem('dogscats-mascota', a.dataset.m));
-    } catch (error) {
-      if (!this.vigente) return;
-      this.$('#lista').innerHTML = `<div class="card"><div class="error">No encontramos tu cuenta en PetCare (${esc(error.message)}). Registra a tus mascotas en PetCare con el correo <b>${esc(this.usuario.correo)}</b></div></div>`;
-    }
+    const opciones = (lista) => lista.map(v => `<option>${v}</option>`).join('');
+    this.contenedor.innerHTML = `<h1>Mis mascotas</h1><p class="muted">Si tienes cuenta en PetCare, tus mascotas aparecen solas. También puedes registrarlas aquí</p>
+      <div id="lista"><div class="card muted">Cargando mascotas…</div></div>
+      <details class="card" id="nueva"><summary><b>+ Agregar una mascota</b></summary>
+        <form id="fm" novalidate class="form-mascota">
+          <div><label for="mn">Nombre</label><input id="mn" maxlength="40" required></div>
+          <div><label for="me">Especie</label><select id="me">${opciones(Mascota.ESPECIES)}</select></div>
+          <div><label for="mr">Raza</label><input id="mr" maxlength="40" placeholder="Ej.: Criollo"></div>
+          <div><label for="mt">Tamaño</label><select id="mt">${opciones(Mascota.TAMANOS)}</select></div>
+          <div><label for="ma">Edad (años)</label><input id="ma" type="number" min="0" max="30" step="1" value="1"></div>
+          <div style="grid-column:1/-1"><label for="mal">Alergias (separadas por coma)</label><input id="mal" maxlength="200" placeholder="Ej.: Champú con avena, pollo"></div>
+          <div style="grid-column:1/-1"><label for="mo">Observaciones para el groomer</label><input id="mo" maxlength="300" placeholder="Ej.: Se pone nervioso con el secador"></div>
+          <div style="grid-column:1/-1"><div id="msgm"></div><button>Guardar mascota</button></div>
+        </form></details>`;
+    this.$('#fm').onsubmit = (e) => {
+      e.preventDefault();
+      try {
+        const m = this.app.mascotas.agregar(this.usuario, { nombre: this.$('#mn').value, especie: this.$('#me').value, raza: this.$('#mr').value,
+          tamano: this.$('#mt').value, edad: this.$('#ma').value, alergias: this.$('#mal').value, observaciones: this.$('#mo').value });
+        this.aviso(`${m.nombre} quedó registrada`);
+        this.pintar();
+      } catch (error) { this.mostrarError('#msgm', error); }
+    };
+    const mascotas = await this.app.mascotas.mascotasDe(this.usuario);
+    if (!this.vigente) return;
+    if (!mascotas.length) this.$('#nueva').open = true;
+    this.$('#lista').innerHTML = mascotas.length ? `<div class="grid">${mascotas.map(m => `<div class="card">${this.fichaMascota(m)}
+      <div class="acciones"><a href="#/reservar" data-m="${m.id}"><button class="mini">Reservar para ${esc(m.nombre)}</button></a>
+      ${m.registradaEnDogsCats ? `<button class="sec mini" data-borrar="${m.id}">Eliminar</button>` : ''}</div></div>`).join('')}</div>`
+      : '<div class="card">Aún no tienes mascotas. Agrega la primera con el formulario de abajo</div>';
+    this.$$('[data-m]').forEach(a => a.onclick = () => { try { sessionStorage.setItem('dogscats-mascota', a.dataset.m); } catch { /* sin almacenamiento */ } });
+    this.$$('[data-borrar]').forEach(b => b.onclick = () => {
+      if (!confirm('¿Eliminar esta mascota?')) return;
+      try { this.app.mascotas.eliminar(this.usuario, b.dataset.borrar); this.aviso('Mascota eliminada'); this.pintar(); } catch (error) { this.aviso(error.message); }
+    });
   }
 }
 
@@ -27,7 +51,7 @@ export class VistaReservar extends Vista {
   #cronometro = new Cronometro();
 
   async pintar() {
-    try { this.#mascotas = await this.app.petcare.mascotasDelCorreo(this.usuario.correo); } catch { this.#mascotas = []; }
+    this.#mascotas = await this.app.mascotas.mascotasDe(this.usuario);
     if (!this.vigente) return;
     const preseleccion = sessionStorage.getItem('dogscats-mascota');
     this.#estado.mascota = this.#mascotas.find(m => m.id === preseleccion) || this.#mascotas[0];
@@ -40,7 +64,7 @@ export class VistaReservar extends Vista {
         <div id="resumen"></div><div class="acciones"><button id="confirmar" disabled>Confirmar reserva</button></div><div id="msg"></div>
         <details class="prueba"><summary>Prueba de usabilidad (opcional)</summary><label for="participante">Nombre del participante</label>
           <input id="participante" placeholder="Ej.: Participante 1" maxlength="40"><p class="muted" style="font-size:13px;margin:6px 0 0">El cronómetro arranca con la primera selección y se detiene al confirmar. Si escribes el nombre, al final aparece la encuesta SUS</p></details></div>`;
-    if (!this.#mascotas.length) return this.mostrarError('#msg', 'Necesitas al menos una mascota registrada en PetCare para reservar');
+    if (!this.#mascotas.length) return this.mostrarError('#msg', 'Primero agrega una mascota en «Mis mascotas»');
     const arrancar = () => { if (!this.#cronometro.corriendo) this.#cronometro.iniciar(); };
     this.$('#mascota').onchange = (e) => { arrancar(); this.#estado.mascota = this.#mascotas.find(m => m.id === e.target.value); this.#pintarServicios(); };
     this.$('#servicio').onchange = (e) => { arrancar(); this.#estado.servicioId = e.target.value; this.#pintarHoras(); };

@@ -33,7 +33,7 @@ export class Vista {
 
   fichaMascota(m) {
     return `<div class="mascota"><div class="avatar">${m.icono}</div><div>
-      <h2 style="margin:0">${esc(m.nombre)} <span class="tag">PetCare ${esc(m.id)}</span></h2>
+      <h2 style="margin:0">${esc(m.nombre)} <span class="tag">${m.registradaEnDogsCats ? 'Registrada en DogsCats' : `PetCare ${esc(m.id)}`}</span></h2>
       <div class="muted">${esc(m.descripcion)}</div>
       ${m.tieneAlergias ? `<div class="alerta">⚠️ <b>Alergias:</b> ${m.alergias.map(esc).join(', ')}</div>` : '<div class="muted" style="margin-top:8px">Sin alergias registradas</div>'}
       <div style="margin-top:6px;font-size:14px"><b>Observaciones:</b> ${esc(m.observaciones || '—')}</div></div></div>`;

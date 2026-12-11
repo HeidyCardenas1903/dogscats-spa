@@ -7,7 +7,7 @@ export class VistaAgendaGroomer extends Vista {
   async pintar() {
     const citas = this.app.reservas.citas({ groomerId: this.usuario.id }).filter(c => c.ocupaAgenda);
     const fichas = new Map();
-    for (const c of citas) { try { fichas.set(c.mascotaId, await this.app.petcare.mascota(c.mascotaId)); } catch { /* ficha no disponible */ } }
+    for (const c of citas) { try { fichas.set(c.mascotaId, await this.app.mascotas.buscar(c.mascotaId)); } catch { /* ficha no disponible */ } }
     if (!this.vigente) return;
     this.contenedor.innerHTML = `<h1>Mi agenda</h1><p class="muted">Revisa la ficha de cada mascota antes del servicio</p>
       ${citas.length ? citas.map(c => `<div class="card"><div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px"><div><b>${c.fecha} · ${c.hora}</b> — ${esc(c.servicio)} (${c.duracion} min)</div><div>${this.estado(c)}</div></div>
@@ -123,7 +123,7 @@ export class VistaReportes extends Vista {
           <div class="tabla" style="margin-top:14px"><table><thead><tr><th>Participante</th><th>Puntaje</th><th>Fecha</th></tr></thead><tbody>
           ${sus.lista.map(e => `<tr><td>${esc(e.participante)}</td><td>${e.puntaje}</td><td>${new Date(e.fecha).toLocaleString('es-CO')}</td></tr>`).join('')}</tbody></table></div>`
         : '<p class="muted">Aún no hay encuestas. Aparecen al reservar con la opción «Prueba de usabilidad»</p>'}</div>
-      <div class="card"><button class="sec" id="reset">Restablecer datos de demostración</button></div>`;
+      <div class="card"><button class="sec" id="reset">Restablecer datos iniciales</button></div>`;
     this.$('#csv')?.addEventListener('click', () => {
       const archivo = new Blob(['﻿' + this.app.reportes.medicionesCSV()], { type: 'text/csv;charset=utf-8' });
       const enlace = Object.assign(document.createElement('a'), { href: URL.createObjectURL(archivo), download: 'mediciones-tiempo-reserva.csv' });
@@ -134,7 +134,7 @@ export class VistaReportes extends Vista {
       if (!confirm('Se borrarán las citas, notificaciones, mediciones, encuestas y cambios de prueba')) return;
       await this.app.repositorio.reiniciar();
       this.app.autenticacion.cerrarSesion();
-      location.hash = '#/inicio';
+      location.hash = '#/login';
     };
   }
 }
