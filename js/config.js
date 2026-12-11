@@ -9,5 +9,5 @@ export const CONFIG = {
     templateId: 'template_nxthrb6',
     publicKey: 'WRKxb1WBnY36Fgf5J',
   },
-  dominiosFicticios: ['@dogscats.co', '@example.com'],
+  dominiosFicticios: ['@dogscats.co', '@example.com', '@example.org', '@example.net'],
 };
