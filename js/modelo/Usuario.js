@@ -6,14 +6,16 @@
 export class Usuario {
   #claveHash;
   #sal;
+  #iteraciones;
 
-  constructor({ id, nombre, correo, claveHash, sal, correoAvisos = '' }) {
+  constructor({ id, nombre, correo, claveHash, sal, iteraciones, correoAvisos = '' }) {
     if (new.target === Usuario) throw new Error('Usuario es una clase abstracta; usa Cliente, Groomer o Administrador');
     this.id = id;
     this.nombre = nombre;
     this.correo = correo.toLowerCase();
     this.#claveHash = claveHash;
     this.#sal = sal;
+    this.#iteraciones = iteraciones;
     this.correoAvisos = correoAvisos;
   }
 
@@ -39,12 +41,19 @@ export class Usuario {
   }
 
   credenciales() {
-    return { claveHash: this.#claveHash, sal: this.#sal };
+    return { claveHash: this.#claveHash, sal: this.#sal, iteraciones: this.#iteraciones };
+  }
+
+  /** Reemplaza el hash guardado, por ejemplo al subir el número de iteraciones */
+  actualizarCredenciales({ claveHash, sal, iteraciones }) {
+    this.#claveHash = claveHash;
+    this.#sal = sal;
+    this.#iteraciones = iteraciones;
   }
 
   /** Datos que se guardan en el repositorio (incluye el hash, nunca la contraseña) */
   aDatos() {
-    return { id: this.id, nombre: this.nombre, correo: this.correo, rol: this.rol, claveHash: this.#claveHash, sal: this.#sal, correoAvisos: this.correoAvisos };
+    return { id: this.id, nombre: this.nombre, correo: this.correo, rol: this.rol, claveHash: this.#claveHash, sal: this.#sal, iteraciones: this.#iteraciones, correoAvisos: this.correoAvisos };
   }
 
   /** Datos públicos que se guardan en la sesión del navegador (sin hash ni sal) */
