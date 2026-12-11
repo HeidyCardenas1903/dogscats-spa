@@ -138,3 +138,10 @@ tr:last-child td{border-bottom:0}
   .auth-form{padding:28px 20px}.auth-logo{width:110px}
   th:nth-child(n+5),td:nth-child(n+5){display:none}
 }
+
+/* ---------- Versión 2.0 ---------- */
+.barra{background:var(--primario);height:12px;border-radius:6px}
+.prueba{margin-top:18px;border-top:1px dashed var(--borde);padding-top:12px;font-size:14px}
+.prueba summary{cursor:pointer;color:var(--texto-2);font-weight:600}
+.fila-form{display:flex;gap:10px;flex-wrap:wrap}
+.fila-form input{flex:1;min-width:220px}
