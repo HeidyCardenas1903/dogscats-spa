@@ -5,7 +5,7 @@
  */
 export const CONFIG = {
   emailjs: {
-    serviceId: '',
+    serviceId: 'service_dogscats',
     templateId: 'template_nxthrb6',
     publicKey: 'WRKxb1WBnY36Fgf5J',
   },
